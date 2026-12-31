@@ -1,0 +1,40 @@
+name: Docker
+
+on:
+  push:
+    branches:
+      - docker
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Docker version
+        run: docker --version
+
+      - name: Image yaratish
+        run: |
+          docker build -t ci-cd:1.0 .
+          docker images ci-cd
+
+      - name: Container yaratish va run qilish
+        run: |
+          docker run -d --name ci-cd-app -p 3000:3000 ci-cd:1.0
+          docker ps
+
+      - name: Sayt javob berishini tekshirish
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors \
+            --output /dev/null --write-out "HTTP %{http_code}\n" http://localhost:3000
+
+      - name: Container loglari
+        if: always()
+        run: docker logs ci-cd-app
